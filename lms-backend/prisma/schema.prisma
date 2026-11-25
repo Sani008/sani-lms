@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model LmsSubject {
+  id          String   @id @default(uuid())
+  name        String
+  className   String   @map("class_name")
+  teacherId   String   @map("teacher_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  materials   LmsMaterial[]
+  assignments LmsAssignment[]
+
+  @@map("lms_subjects")
+}
+
+model LmsMaterial {
+  id          String   @id @default(uuid())
+  subjectId   String   @map("subject_id")
+  title       String
+  content     String   @db.Text
+  uploadedBy  String   @map("uploaded_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  subject     LmsSubject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@map("lms_materials")
+}
+
+model LmsAssignment {
+  id          String   @id @default(uuid())
+  subjectId   String   @map("subject_id")
+  title       String
+  instruction String   @db.Text
+  deadline    DateTime
+  createdBy   String   @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  subject     LmsSubject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  submissions LmsSubmission[]
+
+  @@map("lms_assignments")
+}
+
+model LmsSubmission {
+  id           String   @id @default(uuid())
+  assignmentId String   @map("assignment_id")
+  studentId    String   @map("student_id")
+  answerText   String?  @db.Text @map("answer_text")
+  status       String   @default("SUBMITTED")
+  score        Int?
+  submittedAt  DateTime @default(now()) @map("submitted_at")
+
+  assignment   LmsAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@map("lms_submissions")
+}
+
+model LmsActivityLog {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  action    String
+  detail    String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("lms_activity_logs")
+}
+
+model LmsAttendance {
+  id          String   @id @default(uuid())
+  studentId   String   @map("student_id")
+  studentName String   @map("student_name")
+  sessionId   String   @map("session_id")
+  subject     String
+  dayName     String   @map("day_name")
+  dateStr     String   @map("date_str")
+  timeStr     String   @map("time_str")
+  status      String
+  lateMins    Int      @default(0) @map("late_mins")
+  distanceM   Int      @default(0) @map("distance_m")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("lms_attendances")
+}
+
+model LmsUser {
+  id         String   @id @default(uuid())
+  identifier String   @unique
+  username   String   @unique
+  password   String
+  name       String
+  role       String
+  gender     String?
+  className  String?  @map("class_name")
+  major      String?
+  subjects   String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("lms_users")
+}
+
+model LmsSetting {
+  id        String   @id @default("school_config")
+  latitude  Float    @default(-7.4244)
+  longitude Float    @default(109.2302)
+  radiusM   Int      @default(100) @map("radius_m")
+  label     String   @default("Area Utama Sekolah")
+  updatedBy String   @default("ADM-001") @map("updated_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("lms_settings")
+}

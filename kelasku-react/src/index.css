@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-50: #f0f5fc;
+  --color-navy-100: #dce7f7;
+  --color-navy-200: #b9cfef;
+  --color-navy-600: #345BA8;
+  --color-navy-700: #294886;
+  --color-navy-800: #1e3564;
+  --color-navy-900: #142342;
+
+  --color-gold-50: #fffbeb;
+  --color-gold-100: #fff3c4;
+  --color-gold-200: #ffe680;
+  --color-gold-400: #FFD93D;
+  --color-gold-500: #f5c518;
+  --color-gold-800: #785a00;
+}
+
+/* Kustomisasi Scrollbar Halus & Estetik */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Animasi Masuk Halaman */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+main > div {
+  animation: fadeIn 0.3s ease-out forwards;
+}
