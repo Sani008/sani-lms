@@ -818,9 +818,7 @@ export default function App() {
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}>
           <div className="flex items-center gap-3.5 px-2 py-3 mb-4 border-b border-slate-100 flex-shrink-0">
-            <div className="w-10 h-10 rounded-2xl bg-navy-700 text-white font-bold text-lg flex items-center justify-center shadow-md">
-              🏫
-            </div>
+            <img src="/logo-sekolah.png" alt="Logo SMK Negeri 1 Purbalingga" className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-slate-200 shadow-sm" />
             <div>
               <span className="font-bold text-base tracking-wide block text-slate-900">Kelasku</span>
               <span className="text-[11px] text-slate-500">Academic Portal</span>

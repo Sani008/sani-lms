@@ -1,5 +1,5 @@
 export const SCHOOL = {
-  name: "SMK Negeri 5 Purwokerto",
+  name: "SMK Negeri 1 Purbalingga",
   year: "2026/2027",
   sem: "Ganjil",
 };
