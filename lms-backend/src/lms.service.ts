@@ -5,16 +5,99 @@ import { PrismaService } from './prisma.service';
 export class LmsService {
   constructor(private prisma: PrismaService) {}
 
-  // --- MATA PELAJARAN ---
-  async getSubjects() {
-    return this.prisma.lmsSubject.findMany({
-      orderBy: { createdAt: 'asc' },
+  // --- MATA PELAJARAN (SESUAI JURUSAN / KELAS / GURU YANG LOGIN) ---
+  async getSubjects(user?: any) {
+    let where: any = {};
+    if (user?.role === 'siswa' && user?.className) {
+      where = { className: user.className };
+    } else if (user?.role === 'guru' && user?.identifier) {
+      where = { teacherId: user.identifier };
+    }
+
+    const subjects = await this.prisma.lmsSubject.findMany({
+      where,
+      orderBy: [{ className: 'asc' }, { name: 'asc' }],
     });
+
+    const teachers = await this.prisma.lmsUser.findMany({
+      where: { role: 'guru' },
+      select: { identifier: true, name: true },
+    });
+    const teacherMap = new Map(teachers.map((t) => [t.identifier, t.name]));
+
+    return subjects.map((s) => ({
+      ...s,
+      teacherName: teacherMap.get(s.teacherId) || s.teacherId,
+    }));
+  }
+
+  // --- ANGGOTA KELAS (SESUAI KELAS SISWA ATAU KELAS YANG DIAMPU GURU) ---
+  async getClassmates(user?: any) {
+    if (user?.role === 'siswa' && user?.className) {
+      const students = await this.prisma.lmsUser.findMany({
+        where: { role: 'siswa', className: user.className },
+        orderBy: { name: 'asc' },
+      });
+      return students.map((s, idx) => ({
+        id: s.id,
+        nis: s.identifier,
+        name: s.name,
+        gender: s.gender,
+        className: s.className,
+        major: s.major,
+        peran: idx === 0 ? 'Ketua Kelas' : idx === 1 ? 'Wakil Ketua' : 'Anggota',
+        statusHadir: 'Hadir',
+      }));
+    }
+
+    if (user?.role === 'guru' && user?.identifier) {
+      const taughtSubjects = await this.prisma.lmsSubject.findMany({
+        where: { teacherId: user.identifier },
+        select: { className: true },
+      });
+      const classes = Array.from(new Set(taughtSubjects.map((s) => s.className)));
+      const students = await this.prisma.lmsUser.findMany({
+        where: { role: 'siswa', className: { in: classes } },
+        orderBy: [{ className: 'asc' }, { name: 'asc' }],
+      });
+      return students.map((s) => ({
+        id: s.id,
+        nis: s.identifier,
+        name: s.name,
+        gender: s.gender,
+        className: s.className,
+        major: s.major,
+        peran: s.className || 'Siswa',
+        statusHadir: 'Hadir',
+      }));
+    }
+
+    const allStudents = await this.prisma.lmsUser.findMany({
+      where: { role: 'siswa' },
+      orderBy: [{ className: 'asc' }, { name: 'asc' }],
+    });
+    return allStudents.map((s) => ({
+      id: s.id,
+      nis: s.identifier,
+      name: s.name,
+      gender: s.gender,
+      className: s.className,
+      major: s.major,
+      peran: s.className || 'Siswa',
+      statusHadir: 'Hadir',
+    }));
   }
 
   // --- MATERI ---
-  async getMaterials() {
+  async getMaterials(user?: any) {
+    let where: any = {};
+    if (user?.role === 'siswa' && user?.className) {
+      where = { subject: { className: user.className } };
+    } else if (user?.role === 'guru' && user?.identifier) {
+      where = { subject: { teacherId: user.identifier } };
+    }
     return this.prisma.lmsMaterial.findMany({
+      where,
       include: { subject: true },
       orderBy: { createdAt: 'desc' },
     });
@@ -33,8 +116,15 @@ export class LmsService {
   }
 
   // --- TUGAS & PENGUMPULAN ---
-  async getAssignments() {
+  async getAssignments(user?: any) {
+    let where: any = {};
+    if (user?.role === 'siswa' && user?.className) {
+      where = { subject: { className: user.className } };
+    } else if (user?.role === 'guru' && user?.identifier) {
+      where = { subject: { teacherId: user.identifier } };
+    }
     return this.prisma.lmsAssignment.findMany({
+      where,
       include: { subject: true, submissions: true },
       orderBy: { createdAt: 'desc' },
     });
@@ -91,9 +181,14 @@ export class LmsService {
     return { message: 'Nilai berhasil disimpan', data: updated };
   }
 
-  // --- LOG AKTIVITAS ---
-  async getAttendances() {
+  // --- ABSENSI ---
+  async getAttendances(user?: any) {
+    let where: any = {};
+    if (user?.role === 'siswa' && user?.identifier) {
+      where = { studentId: user.identifier };
+    }
     return this.prisma.lmsAttendance.findMany({
+      where,
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -120,7 +215,6 @@ export class LmsService {
     });
     return saved;
   }
-
 
   // --- PENGATURAN KOORDINAT SEKOLAH ---
   async getSchoolLocation() {

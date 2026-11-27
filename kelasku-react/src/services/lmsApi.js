@@ -16,12 +16,8 @@ export const loginByIdentifier = async (identifier) => {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "NIS / NIP tidak ditemukan");
-  if (data.accessToken) {
-    localStorage.setItem("kelasku_jwt", data.accessToken);
-  }
-  if (data.user) {
-    localStorage.setItem("kelasku_user", JSON.stringify(data.user));
-  }
+  if (data.accessToken) localStorage.setItem("kelasku_jwt", data.accessToken);
+  if (data.user) localStorage.setItem("kelasku_user", JSON.stringify(data.user));
   return data;
 };
 
@@ -49,6 +45,12 @@ export const fetchCurrentSession = async () => {
   return data.user || null;
 };
 
+const KEJURUAN_KEYWORDS = [
+  "akuntansi", "ekonomi bisnis", "kecantikan", "spa", "perawatan kulit",
+  "kuliner", "pastry", "makanan", "tata hidang", "perkantoran", "korespondensi",
+  "administrasi", "pemasaran", "digital marketing", "ritel", "penjualan",
+  "pplg", "pemrograman", "basis data", "informatika", "tjkt", "jaringan"
+];
 
 export const lmsApi = {
   async getSchoolLocation() {
@@ -72,6 +74,15 @@ export const lmsApi = {
     return data;
   },
 
+  async getClassmates() {
+    const res = await fetch(`${API_BASE_URL}/classmates`, {
+      credentials: "include",
+      headers: { ...getAuthHeaders() },
+    });
+    if (!res.ok) throw new Error("Gagal memuat daftar anggota kelas");
+    return res.json();
+  },
+
   async getAttendances() {
     const res = await fetch(`${API_BASE_URL}/attendances`, { credentials: "include", headers: { ...getAuthHeaders() } });
     if (!res.ok) throw new Error("Gagal mengambil data absensi");
@@ -88,23 +99,27 @@ export const lmsApi = {
     if (!res.ok) throw new Error("Gagal menyimpan absensi ke database");
     return res.json();
   },
+
   async getSubjects() {
     const res = await fetch(`${API_BASE_URL}/subjects`, { credentials: "include", headers: { ...getAuthHeaders() } });
     if (!res.ok) throw new Error("Gagal mengambil mata pelajaran");
     const data = await res.json();
     return data.map((s) => {
-      const isKejuruan = s.className.toLowerCase().includes("kejuruan");
+      const isKejuruan = KEJURUAN_KEYWORDS.some((kw) => s.name.toLowerCase().includes(kw));
       return {
         id: s.id,
         name: s.name,
-        category: s.className,
+        className: s.className,
+        teacherId: s.teacherId,
+        teacherName: s.teacherName || s.teacherId,
+        isKejuruan,
         color: isKejuruan ? "bg-[#FFD93D]" : "bg-[#345BA8]",
-        materi: `Modul Pembelajaran Semester Ganjil - ${s.name} (${s.className}).`,
+        materi: `Modul Pembelajaran Semester Ganjil - ${s.name} (Kelas ${s.className}).`,
       };
     });
   },
 
-  async createSubject({ name, className = "XI IPA 2", teacherId }) {
+  async createSubject({ name, className, teacherId }) {
     const res = await fetch(`${API_BASE_URL}/subjects`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...getAuthHeaders() },
@@ -114,6 +129,7 @@ export const lmsApi = {
     if (!res.ok) throw new Error("Gagal menambah mata pelajaran");
     return res.json();
   },
+
   async getMaterials() {
     const res = await fetch(`${API_BASE_URL}/materials`, { credentials: "include", headers: { ...getAuthHeaders() } });
     if (!res.ok) throw new Error("Gagal mengambil daftar materi");
@@ -135,21 +151,23 @@ export const lmsApi = {
     const res = await fetch(`${API_BASE_URL}/assignments`, { credentials: "include", headers: { ...getAuthHeaders() } });
     if (!res.ok) throw new Error("Gagal mengambil daftar tugas");
     const data = await res.json();
-    
+
     return data.map((item) => {
-      const latestSub = item.submissions && item.submissions.length > 0 
-        ? item.submissions[item.submissions.length - 1] 
+      const latestSub = item.submissions && item.submissions.length > 0
+        ? item.submissions[item.submissions.length - 1]
         : null;
       return {
         id: item.id,
         subj: item.subjectId,
+        subjectName: item.subject?.name || "",
+        className: item.subject?.className || "",
         title: item.title,
         instr: item.instruction,
         deadline: new Date(item.deadline).toLocaleDateString("id-ID", {
           day: "numeric", month: "long", year: "numeric"
         }),
-        status: latestSub 
-          ? (latestSub.status === "GRADED" ? "Dinilai" : "Sudah Dikumpulkan") 
+        status: latestSub
+          ? (latestSub.status === "GRADED" ? "Dinilai" : "Sudah Dikumpulkan")
           : "Belum Dikerjakan",
         score: latestSub ? latestSub.score : null,
         submissionId: latestSub ? latestSub.id : null,

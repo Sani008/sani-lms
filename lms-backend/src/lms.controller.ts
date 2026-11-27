@@ -2,19 +2,23 @@ import { BadRequestException, Controller, Get, Post, Patch, Body, Param, Req } f
 import { LmsService } from './lms.service';
 import { Roles } from './auth/auth.decorators';
 
-// Identitas pelaku (studentId/teacherId/uploadedBy/dll) SELALU diambil dari token (req.user), bukan dari body.
 @Controller('lms')
 export class LmsController {
   constructor(private readonly lmsService: LmsService) {}
 
   @Get('subjects')
-  getSubjects() {
-    return this.lmsService.getSubjects();
+  getSubjects(@Req() req: any) {
+    return this.lmsService.getSubjects(req.user);
+  }
+
+  @Get('classmates')
+  getClassmates(@Req() req: any) {
+    return this.lmsService.getClassmates(req.user);
   }
 
   @Get('materials')
-  getMaterials() {
-    return this.lmsService.getMaterials();
+  getMaterials(@Req() req: any) {
+    return this.lmsService.getMaterials(req.user);
   }
 
   @Roles('guru', 'admin')
@@ -24,8 +28,8 @@ export class LmsController {
   }
 
   @Get('assignments')
-  getAssignments() {
-    return this.lmsService.getAssignments();
+  getAssignments(@Req() req: any) {
+    return this.lmsService.getAssignments(req.user);
   }
 
   @Roles('guru', 'admin')
@@ -51,8 +55,8 @@ export class LmsController {
   }
 
   @Get('attendances')
-  getAttendances() {
-    return this.lmsService.getAttendances();
+  getAttendances(@Req() req: any) {
+    return this.lmsService.getAttendances(req.user);
   }
 
   @Roles('siswa')
