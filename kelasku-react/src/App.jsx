@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { lmsApi, loginByIdentifier, loginByPortalToken, fetchCurrentSession } from "./services/lmsApi";
 import { SCHOOL, USERS_MAP } from "./data";
 
-const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || 'https://portal.5.181.178.201.sslip.io/app';
+const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || 'https://portal.5.181.178.201.sslip.io/';
 const backToPortal = () => window.location.assign(PORTAL_URL);
 
 function buildDynamicSchedule(subjectsList) {
