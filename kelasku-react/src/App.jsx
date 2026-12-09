@@ -124,7 +124,7 @@ export default function App() {
         setGpsError("Akses lokasi ditolak atau GPS perangkat mati (" + err.message + ").");
         setGpsDistance(null);
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
     );
   };
 
