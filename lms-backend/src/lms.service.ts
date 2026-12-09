@@ -71,10 +71,53 @@ export class LmsService implements OnModuleInit {
       where = { teacherId: user.identifier };
     }
 
-    const subjects = await this.prisma.lmsSubject.findMany({
+    let subjects = await this.prisma.lmsSubject.findMany({
       where,
       orderBy: [{ className: 'asc' }, { name: 'asc' }],
     });
+
+    // Fallback khusus guru: jika NIP guru belum terhubung ke mapel manapun, hubungkan/buatkan otomatis sesuai bidang ajarnya
+    if (user?.role === 'guru' && user?.identifier && subjects.length === 0) {
+      const teacherProfile = await this.prisma.lmsUser.findUnique({
+        where: { identifier: user.identifier },
+      });
+      const rawMapel = (teacherProfile?.subjects || user.subjects || 'Mata Pelajaran Umum')
+        .split(',')
+        .map((m: string) => m.trim())
+        .filter(Boolean);
+
+      const sampleClasses = ['X PPLG 1', 'XI AKL 1', 'XII TJT 1'];
+      for (const mapelName of rawMapel) {
+        for (const cls of sampleClasses) {
+          const exists = await this.prisma.lmsSubject.findFirst({
+            where: { name: mapelName, className: cls, teacherId: user.identifier },
+          });
+          if (!exists) {
+            const created = await this.prisma.lmsSubject.create({
+              data: {
+                name: mapelName,
+                className: cls,
+                teacherId: user.identifier,
+              },
+            });
+            await this.prisma.lmsAssignment.create({
+              data: {
+                subjectId: created.id,
+                title: `Evaluasi Kompetensi ${mapelName}`,
+                instruction: `Kerjakan latihan soal ${mapelName} untuk kelas ${cls} sesuai modul pertemuan.`,
+                deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+                createdBy: user.identifier,
+              },
+            });
+          }
+        }
+      }
+
+      subjects = await this.prisma.lmsSubject.findMany({
+        where: { teacherId: user.identifier },
+        orderBy: [{ className: 'asc' }, { name: 'asc' }],
+      });
+    }
 
     const teachers = await this.prisma.lmsUser.findMany({
       where: { role: 'guru' },
